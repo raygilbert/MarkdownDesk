@@ -1,3 +1,4 @@
+use base64::Engine;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{
@@ -77,7 +78,7 @@ fn open_file_at_path(window: &WebviewWindow, path: PathBuf, app: &AppHandle) {
     }
 }
 
-fn atomic_write(target: &Path, content: &str) -> std::io::Result<()> {
+fn atomic_write_bytes(target: &Path, content: &[u8]) -> std::io::Result<()> {
     let parent = target.parent().unwrap_or_else(|| Path::new("."));
     let filename = target
         .file_name()
@@ -94,7 +95,7 @@ fn atomic_write(target: &Path, content: &str) -> std::io::Result<()> {
     {
         use std::io::Write;
         let mut file = std::fs::File::create(&temp_path)?;
-        file.write_all(content.as_bytes())?;
+        file.write_all(content)?;
         file.sync_all()?;
     }
 
@@ -103,6 +104,10 @@ fn atomic_write(target: &Path, content: &str) -> std::io::Result<()> {
         return Err(err);
     }
     Ok(())
+}
+
+fn atomic_write(target: &Path, content: &str) -> std::io::Result<()> {
+    atomic_write_bytes(target, content.as_bytes())
 }
 
 fn handle_save_request(window: &WebviewWindow, app: &AppHandle) {
@@ -282,6 +287,53 @@ fn prompt_save_as(window: &WebviewWindow, app: &AppHandle) {
         });
 }
 
+fn prompt_export_docx(window: &WebviewWindow, app: &AppHandle) {
+    let window_clone = window.clone();
+    let stem = app
+        .state::<AppState>()
+        .current_file
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|p| p.file_stem())
+        .and_then(|n| n.to_str())
+        .unwrap_or("Untitled")
+        .to_string();
+    let default_name = format!("{}.docx", stem);
+
+    window
+        .dialog()
+        .file()
+        .add_filter("Word documents", &["docx"])
+        .set_file_name(&default_name)
+        .save_file(move |file_path| {
+            if let Some(path) = file_path {
+                let mut path = match path {
+                    tauri_plugin_dialog::FilePath::Path(buf) => buf,
+                    tauri_plugin_dialog::FilePath::Url(url) => {
+                        PathBuf::from(url.to_file_path().unwrap_or_default())
+                    }
+                };
+                if path.extension().is_none() {
+                    path.set_extension("docx");
+                }
+                let js = format!(
+                    "editorAPI.getDocxBase64().then(base64 => window.__TAURI_INTERNALS__.invoke('write_docx', {{ path: {}, base64 }})).catch(error => window.__TAURI_INTERNALS__.invoke('native_message', {{ name: 'exportError', data: String(error) }}));",
+                    js_string(&path.to_string_lossy())
+                );
+                let _ = window_clone.eval(&js);
+            }
+        });
+}
+
+#[tauri::command]
+fn write_docx(path: String, base64: String) -> Result<(), String> {
+    let data = base64::engine::general_purpose::STANDARD
+        .decode(base64)
+        .map_err(|e| format!("Invalid DOCX data: {}", e))?;
+    atomic_write_bytes(Path::new(&path), &data).map_err(|e| format!("Could not save DOCX: {}", e))
+}
+
 #[tauri::command]
 fn save_content(
     path: Option<String>,
@@ -392,11 +444,17 @@ fn native_message(
                 "open" => prompt_open_dialog(&window, &app),
                 "save" => handle_save_request(&window, &app),
                 "save_as" => prompt_save_as(&window, &app),
+                "export_docx" => prompt_export_docx(&window, &app),
                 "print" | "export_pdf" => {
                     let _ = window.eval("editorAPI.print();");
                 }
                 _ => {}
             }
+        }
+        "exportError" => {
+            let detail = data.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+            window.dialog().message(format!("DOCX export failed: {}", detail))
+                .kind(MessageDialogKind::Error).title("Export Error").show(|_| {});
         }
         _ => {}
     }
@@ -486,6 +544,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &MenuItem::with_id(app, "save_as", "Save As…", true, Some("CmdOrCtrl+Shift+S"))?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "print", "Print / Export PDF…", true, Some("CmdOrCtrl+P"))?,
+            &MenuItem::with_id(app, "export_docx", "Export DOCX…", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::quit(app, Some("Quit"))?,
         ],
@@ -561,7 +620,7 @@ pub fn run() {
             dirty: Mutex::new(false),
             pending_action: Mutex::new(initial_pending),
         })
-        .invoke_handler(tauri::generate_handler![native_message, save_content])
+        .invoke_handler(tauri::generate_handler![native_message, save_content, write_docx])
         .setup(|app| {
             let menu = build_menu(app.handle())?;
             app.set_menu(menu)?;
@@ -575,6 +634,7 @@ pub fn run() {
                         "open" => prompt_open_dialog(&window, &handle),
                         "save" => handle_save_request(&window, &handle),
                         "save_as" => prompt_save_as(&window, &handle),
+                        "export_docx" => prompt_export_docx(&window, &handle),
                         "print" => {
                             let _ = window.eval("editorAPI.print();");
                         }

@@ -247,6 +247,26 @@ final class EditorController: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
     }
 
+    @objc private func exportDOCX(_ sender: Any?) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "docx")!]
+        panel.nameFieldStringValue = (fileURL?.deletingPathExtension().lastPathComponent ?? "Untitled") + ".docx"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        webView.callAsyncJavaScript("return await editorAPI.getDocxBase64();", arguments: [:], in: nil, in: .page) { [weak self] result in
+            switch result {
+            case .success(let value):
+                guard let encoded = value as? String, let data = Data(base64Encoded: encoded) else {
+                    self?.showError("Could not prepare the DOCX file.")
+                    return
+                }
+                do { try data.write(to: url, options: .atomic) }
+                catch { self?.showError("Could not export DOCX: \(error.localizedDescription)") }
+            case .failure(let error):
+                self?.showError("Could not export DOCX: \(error.localizedDescription)")
+            }
+        }
+    }
+
     private func withPrintView(_ action: @escaping (NSTextView, NSPrintInfo) -> Void) {
         webView.evaluateJavaScript("editorAPI.getPrintHTML()") { [weak self] result, error in
             guard let self, let html = result as? String, error == nil else {
@@ -326,6 +346,7 @@ final class EditorController: NSObject, NSApplicationDelegate, NSWindowDelegate,
         saveAs.target = self
         file.addItem(.separator())
         file.addItem(withTitle: "Export PDF…", action: #selector(exportPDF(_:)), keyEquivalent: "e").target = self
+        file.addItem(withTitle: "Export DOCX…", action: #selector(exportDOCX(_:)), keyEquivalent: "").target = self
         file.addItem(withTitle: "Print…", action: #selector(printDocument(_:)), keyEquivalent: "p").target = self
 
         let editItem = NSMenuItem()

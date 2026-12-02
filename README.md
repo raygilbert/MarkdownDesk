@@ -1,6 +1,6 @@
 # MarkdownDesk
 
-An open-source, Mac-first Markdown editor with a single rich-text page, a Markdown source view, printing, and PDF export. Markdown files stay plain text and remain usable from the CLI.
+An open-source, Mac-first Markdown editor with a single rich-text page, a Markdown source view, printing, and PDF and Word (`.docx`) export. Markdown files stay plain text and remain usable from the CLI.
 
 macOS is the primary platform: it has the native Swift/AppKit app, the preview downloads, and most of the testing. Linux is also supported through a [Tauri](https://tauri.app/) shell that shares the same editor. Linux users build it from source for now; see [Run on Linux](#run-on-linux).
 
@@ -43,7 +43,7 @@ Search the document with **Edit → Find** or **⌘F**. Matches are highlighted 
 
 To follow a link, **⌘-click** it (a plain click places the cursor so you can edit the link text). Web links open in your default browser, `mailto:` links in your mail app, and other schemes such as `tel:` or `vscode://` in the app registered for them. Links to other Markdown files open in MarkdownDesk; links to other local files open in their default app; `#heading` links jump within the document. Insert or edit a link with **Format → Link…** or **⌘K**.
 
-Use **File → Export PDF** for a paginated PDF, or **File → Print** for the macOS print dialog. Toggle the Markdown source view with **⌘⇧M**. The toolbar groups paragraph style, emphasis, blocks, and links; **New**, **Open**, and **Save** are always visible above it.
+Use **File → Export PDF** for a paginated PDF, **File → Export DOCX** for a Word document, or **File → Print** for the macOS print dialog. Exports work from both rich text and Markdown source view. Toggle the source view with **⌘⇧M**. The toolbar groups paragraph style, emphasis, blocks, and links; **New**, **Open**, and **Save** are always visible above it.
 
 If the local Swift compiler and selected macOS SDK are mismatched, set `MARKDOWNDESK_SDK` to an installed compatible SDK path before building. The build script automatically chooses the macOS 26 SDK for Swift 6.3 Command Line Tools when available.
 
@@ -100,6 +100,7 @@ The Linux app has the same editor, toolbar, and File, Edit, Format, and View men
 - Keyboard shortcuts use **Ctrl** where the Mac uses **⌘** (for example **Ctrl+S** to save, **Ctrl+F** to find, **Ctrl+Shift+M** for source view, and **Ctrl-click** to follow a link). **F3** and **Shift+F3** also step through find matches.
 - Links open in the desktop's default app for the link type, through `xdg-open`.
 - Printing and PDF export share one command, **File → Print / Export PDF…** (**Ctrl+P**). To make a PDF, choose a print-to-file or PDF printer in the print dialog.
+- Use **File → Export DOCX…** to save a Word document.
 
 ## Current scope
 
@@ -107,6 +108,7 @@ The Linux app has the same editor, toolbar, and File, Edit, Format, and View men
 - Rich view displays headings, emphasis, links, lists, tables, task lists, code blocks, quotes, images, and horizontal rules.
 - YAML front matter is retained during rich edits. A file saved without editing keeps its original Markdown text.
 - The source view supports exact Markdown editing, including syntax the rich view does not handle.
+- PDF and DOCX are export copies; the original Markdown document remains the editable source. DOCX retains common document structure such as headings, emphasis, links, lists, and tables. Complex Markdown extensions and externally linked images may export differently from the editor preview.
 - Auto-update, prebuilt Linux packages, and Windows support are not included.
 
 Rich-text editing converts the document through HTML when saving. This can normalize whitespace, Markdown syntax choices, or advanced constructs such as footnotes, math, diagrams, embedded HTML, and nested tables. For those documents, edit in source view. Keep your files under version control or backed up while using this prototype.
@@ -126,7 +128,7 @@ There are two native shells around one shared web editor in `Web/`:
 - **macOS:** `Sources/MarkdownDesk.swift`, written in Swift/AppKit with WebKit. `npm run build` on a Mac runs `scripts/build.sh`.
 - **Linux:** `src-tauri/`, written in Rust with Tauri v2 and WebKitGTK. `npm run build` on Linux runs `tauri build`.
 
-Changes to the editor itself affect both platforms. The automated tests in `test/` exercise the web layer, not either native shell. Browser-side Markdown conversion uses [Marked](https://marked.js.org/), [DOMPurify](https://github.com/cure53/DOMPurify), [Turndown](https://github.com/mixmark-io/turndown), and [Turndown GFM](https://github.com/mixmark-io/turndown/tree/master/packages/turndown-plugin-gfm). In the Mac app, their license files are bundled in `Contents/Resources/Licenses`.
+Changes to the editor itself affect both platforms. The automated tests in `test/` exercise the web layer, not either native shell. Browser-side Markdown conversion uses [Marked](https://marked.js.org/), [DOMPurify](https://github.com/cure53/DOMPurify), [Turndown](https://github.com/mixmark-io/turndown), and [Turndown GFM](https://github.com/mixmark-io/turndown/tree/master/packages/turndown-plugin-gfm). DOCX export uses [docx](https://docx.js.org/). In the Mac app, their license files are bundled in `Contents/Resources/Licenses`.
 
 Contributions are welcome. Please open an issue before starting a large feature; the document model and lossless editing approach are still evolving.
 

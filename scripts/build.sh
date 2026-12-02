@@ -16,7 +16,7 @@ cp Info.plist "$APP/Contents/Info.plist"
 /usr/bin/swift -module-cache-path "$BUILD_DIR/IconModuleCache" scripts/generate-icon.swift "$APP/Contents/Resources/MarkdownDesk.icns"
 cp Web/index.html Web/style.css Web/editor.js Web/version.json "$APP/Contents/Resources/Web/"
 cp Web/vendor/*.js "$APP/Contents/Resources/Web/vendor/"
-for name in marked dompurify turndown turndown-plugin-gfm mermaid; do
+for name in marked dompurify turndown turndown-plugin-gfm mermaid docx; do
   cp "node_modules/$name/LICENSE" "$APP/Contents/Resources/Licenses/$name.txt"
 done
 SWIFT_ARCH=()

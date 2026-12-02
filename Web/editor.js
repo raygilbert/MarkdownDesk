@@ -1,4 +1,4 @@
-/* global marked, DOMPurify, TurndownService, turndownPluginGfm, mermaid, webkit */
+/* global marked, DOMPurify, TurndownService, turndownPluginGfm, mermaid, docx, docxHtml, webkit */
 (() => {
   'use strict';
   const editor = document.getElementById('editor');
@@ -1137,6 +1137,26 @@
     }
   }
 
+  async function getDocxBase64() {
+    if (document.body.classList.contains('source-mode')) render(source.value);
+    const content = editor.cloneNode(true);
+    content.querySelectorAll('.mermaid-block').forEach((block) => {
+      const pre = document.createElement('pre');
+      pre.textContent = decodeURIComponent(block.getAttribute('data-raw-mermaid') || '');
+      block.replaceWith(pre);
+    });
+    const sections = docxHtml.htmlToContent(content.innerHTML, {
+      baseUrl: document.querySelector('base')?.href || window.location.href,
+      stylesheet: 'body { font-family: Georgia, serif; font-size: 12pt; } blockquote { color: #5d625a; } pre, code { font-family: Menlo, monospace; }'
+    });
+    const wordDocument = new docx.Document({
+      title: filename.textContent.replace(/\.(md|markdown|txt)$/i, ''),
+      creator: 'MarkdownDesk',
+      sections: [{ children: sections }]
+    });
+    return docx.Packer.toBase64String(wordDocument);
+  }
+
   window.editorAPI = {
     setMarkdown,
     focusEditor: () => (document.body.classList.contains('source-mode') ? source : editor).focus(),
@@ -1176,6 +1196,7 @@
         img { max-width: 100%; }
       </style></head><body>${editor.innerHTML}</body></html>`;
     },
+    getDocxBase64,
     preparePrint: () => {
       if (document.body.classList.contains('source-mode')) render(source.value);
     },
