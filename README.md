@@ -10,7 +10,7 @@ This is an early prototype.
 
 Get the newest **unsigned Apple silicon `.dmg`** from [GitHub Releases](https://github.com/raygilbert/MarkdownDesk/releases). Open the latest **Preview** release and download the `.dmg` under **Assets**. Open the disk image and drag **MarkdownDesk** to **Applications**.
 
-Preview releases are for testing. They are not signed or notarized with an Apple Developer ID, so macOS may require manual approval before opening the app. A release workflow builds and verifies each preview when a maintainer pushes a matching `v0.2.0-preview.N` tag on `main`.
+Preview releases are for testing. They are not signed or notarized with an Apple Developer ID, so macOS may require manual approval before opening the app. A release workflow builds and verifies each preview when a maintainer pushes a matching `v0.4.0-preview.N` tag on `main`.
 
 For a build from an individual commit, the [macOS installer GitHub Action](https://github.com/raygilbert/MarkdownDesk/actions/workflows/mac-build.yml) still uploads a **MarkdownDesk-macos-unsigned** artifact on every push and pull request. These Actions artifacts are ZIP downloads retained for 14 days.
 
@@ -84,13 +84,13 @@ npm run appimage
 The standalone AppImage is generated in:
 
 ```
-src-tauri/target/release/bundle/appimage/MarkdownDesk_0.2.0_amd64.AppImage
+src-tauri/target/release/bundle/appimage/MarkdownDesk_0.4.0_amd64.AppImage
 ```
 
 Run it directly or pass a Markdown file from the command line:
 
 ```sh
-./src-tauri/target/release/bundle/appimage/MarkdownDesk_0.2.0_amd64.AppImage "/path/to/note.md"
+./src-tauri/target/release/bundle/appimage/MarkdownDesk_0.4.0_amd64.AppImage "/path/to/note.md"
 ```
 
 On Linux, `npm run build` builds both an AppImage and a `.deb` package under `src-tauri/target/release/bundle/`.
