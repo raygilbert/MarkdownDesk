@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "MarkdownDesk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "identifier": "org.markdowndesk.editor",
   "build": {
     "frontendDist": "../Web",
@@ -30,7 +30,7 @@
     "active": true,
     "category": "Productivity",
     "shortDescription": "Offline-first Markdown editor",
-    "longDescription": "An open-source Markdown editor with rich text, Markdown source view, printing, and PDF export.",
+    "longDescription": "An open-source Markdown editor with rich text, Markdown source view, printing, and PDF and DOCX export.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

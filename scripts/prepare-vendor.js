@@ -11,11 +11,15 @@ function prepareVendor(rootDir = path.join(__dirname, '..')) {
     ['node_modules/turndown/dist/turndown.js', 'turndown.js'],
     ['node_modules/turndown-plugin-gfm/dist/turndown-plugin-gfm.js', 'turndown-gfm.js'],
     ['node_modules/mermaid/dist/mermaid.min.js', 'mermaid.min.js'],
+    ['node_modules/docx/dist/index.iife.js', 'docx.js'],
+    ['node_modules/docx/dist/math.iife.js', 'docx-math.js'],
+    ['node_modules/docx/dist/html.iife.js', 'docx-html.js'],
   ];
 
   for (const [src, dest] of copies) {
     fs.copyFileSync(path.join(rootDir, src), path.join(vendorDir, dest));
   }
+  fs.copyFileSync(path.join(rootDir, 'node_modules/docx/LICENSE'), path.join(vendorDir, 'docx.LICENSE.txt'));
 }
 
 if (require.main === module) {

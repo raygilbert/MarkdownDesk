@@ -1,7 +1,7 @@
 {
   "name": "markdowndesk",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Build-time dependencies for the offline Mac-first Markdown editor (macOS and Linux)",
   "scripts": {
     "prepare-vendor": "node scripts/prepare-vendor.js",
@@ -14,6 +14,7 @@
     "test": "node scripts/prepare-vendor.js && node --test"
   },
   "dependencies": {
+    "docx": "9.16.2",
     "dompurify": "3.4.17",
     "marked": "18.1.1",
     "mermaid": "^12.2.0",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.2",
+    "fflate": "0.8.3",
     "jsdom": "27.4.0"
   }
 }

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const { JSDOM } = require('jsdom');
+const { unzipSync, strFromU8 } = require('fflate');
 const { prepareVendor } = require('../scripts/prepare-vendor.js');
 
 async function editorWindow(onChanged = () => {}, onCommand = () => {}, onOpenLink = () => {}) {
@@ -86,6 +87,38 @@ test('opens Markdown as rich text and preserves an unedited file byte for byte',
   assert.match(dom.window.document.querySelector('#editor').innerHTML, /<h1[^>]*>Hello<\/h1>/);
   assert.match(dom.window.document.querySelector('#editor').innerHTML, /<table>/);
   assert.equal(dom.window.editorAPI.getMarkdown(), text);
+  dom.window.close();
+});
+
+test('exports a Word document with headings, links, lists, and tables', async () => {
+  const dom = await editorWindow();
+  dom.window.editorAPI.setMarkdown('# Interview\n\nA **bold** [link](https://example.com).\n\n- First\n- Second\n\n| Name | Note |\n| --- | --- |\n| Ada | Ready |\n', 'interview-notes.md', 'file:///tmp/');
+  const bytes = Buffer.from(await dom.window.editorAPI.getDocxBase64(), 'base64');
+  assert.equal(bytes.subarray(0, 2).toString(), 'PK');
+  const files = unzipSync(bytes);
+  const documentXml = strFromU8(files['word/document.xml']);
+  const propertiesXml = strFromU8(files['docProps/core.xml']);
+  assert.match(propertiesXml, /interview-notes/);
+  assert.match(documentXml, /Interview/);
+  assert.match(documentXml, /<w:b\/>/);
+  assert.match(documentXml, /<w:hyperlink/);
+  assert.match(documentXml, /<w:numPr>/);
+  assert.match(documentXml, /<w:tbl>/);
+  dom.window.close();
+});
+
+test('Word export includes the latest Markdown source edits', async () => {
+  const dom = await editorWindow();
+  dom.window.editorAPI.setMarkdown('# Before\n', 'notes.md', 'file:///tmp/');
+  dom.window.editorAPI.toggleSource();
+  const source = dom.window.document.querySelector('#source');
+  source.value = '# After\n\nLatest note.\n';
+  source.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  const files = unzipSync(Buffer.from(await dom.window.editorAPI.getDocxBase64(), 'base64'));
+  const documentXml = strFromU8(files['word/document.xml']);
+  assert.match(documentXml, /After/);
+  assert.match(documentXml, /Latest note/);
+  assert.doesNotMatch(documentXml, /Before/);
   dom.window.close();
 });
 
